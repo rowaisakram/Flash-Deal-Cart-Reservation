@@ -1,0 +1,244 @@
+openapi: 3.0.3
+info:
+  title: Flash Deal Cart Reservation & Checkout API
+  version: 1.0.0
+  description: >
+    Backend API for reserving limited-stock products during a flash sale
+    without overselling. Reservations are temporary Redis-backed holds;
+    a scheduled cleanup sweep releases expired ones, and checkout finalizes
+    the sale against Postgres.
+servers:
+  - url: http://localhost:3000/api
+paths:
+  /products:
+    post:
+      summary: Create a product with an initial stock limit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /products/{id}/status:
+    get:
+      summary: Get total/reserved/available stock for a product
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Product status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductStatus'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /cart/reserve:
+    post:
+      summary: Reserve one or more SKUs (whole cart reserved atomically)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReserveCartRequest'
+      responses:
+        '201':
+          description: Cart reserved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReserveCartResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          description: One of the requested products does not exist
+        '409':
+          description: Insufficient stock for one of the requested SKUs (no items were reserved)
+        '429':
+          description: Rate limited
+
+  /cart/checkout:
+    post:
+      summary: Finalize purchase for a reservation (idempotent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartActionRequest'
+      responses:
+        '200':
+          description: >
+            Order created, or the already-existing order if this
+            reservationId was already checked out (idempotent replay).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '403':
+          description: Reservation does not belong to this user
+        '404':
+          description: Reservation not found, already expired, or already cancelled
+        '409':
+          description: Insufficient permanent stock at checkout time
+        '429':
+          description: Rate limited
+
+  /cart/cancel:
+    post:
+      summary: Cancel a reservation before auto-expiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartActionRequest'
+      responses:
+        '200':
+          description: Reservation cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelResult'
+        '403':
+          description: Reservation does not belong to this user
+        '404':
+          description: Reservation not found or already expired/checked out
+
+components:
+  responses:
+    ValidationError:
+      description: Request validation failed
+    NotFound:
+      description: Resource not found
+
+  schemas:
+    CreateProductRequest:
+      type: object
+      required: [name, totalStock]
+      properties:
+        name:
+          type: string
+        totalStock:
+          type: integer
+          minimum: 0
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        totalStock:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProductStatus:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        totalStock:
+          type: integer
+        reservedStock:
+          type: integer
+        availableStock:
+          type: integer
+
+    CartItem:
+      type: object
+      required: [productId, qty]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        qty:
+          type: integer
+          minimum: 1
+
+    ReserveCartRequest:
+      type: object
+      required: [userId, items]
+      properties:
+        userId:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CartItem'
+
+    ReserveCartResponse:
+      type: object
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        expiresAt:
+          type: string
+          format: date-time
+
+    CartActionRequest:
+      type: object
+      required: [reservationId, userId]
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+
+    Order:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              productId:
+                type: string
+                format: uuid
+              qty:
+                type: integer
+
+    CancelResult:
+      type: object
+      properties:
+        cancelled:
+          type: boolean
+        reservationId:
+          type: string
+          format: uuid

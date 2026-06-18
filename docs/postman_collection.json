@@ -1,0 +1,72 @@
+{
+  "info": {
+    "name": "Flash Deal Cart Reservation & Checkout API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "productId", "value": "" },
+    { "key": "reservationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Create Product",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Flash Deal Widget\",\n  \"totalStock\": 200\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/products", "host": ["{{baseUrl}}"], "path": ["products"] }
+      }
+    },
+    {
+      "name": "Get Product Status",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/products/{{productId}}/status",
+          "host": ["{{baseUrl}}"],
+          "path": ["products", "{{productId}}", "status"]
+        }
+      }
+    },
+    {
+      "name": "Reserve Cart",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"user-1\",\n  \"items\": [\n    { \"productId\": \"{{productId}}\", \"qty\": 2 }\n  ]\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/cart/reserve", "host": ["{{baseUrl}}"], "path": ["cart", "reserve"] }
+      }
+    },
+    {
+      "name": "Checkout",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservationId\": \"{{reservationId}}\",\n  \"userId\": \"user-1\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/cart/checkout", "host": ["{{baseUrl}}"], "path": ["cart", "checkout"] }
+      }
+    },
+    {
+      "name": "Cancel",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservationId\": \"{{reservationId}}\",\n  \"userId\": \"user-1\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/cart/cancel", "host": ["{{baseUrl}}"], "path": ["cart", "cancel"] }
+      }
+    }
+  ]
+}
