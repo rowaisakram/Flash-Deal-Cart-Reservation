@@ -3,15 +3,15 @@ services:
     image: postgres:16
     restart: unless-stopped
     environment:
-      POSTGRES_USER: flashdeal
-      POSTGRES_PASSWORD: flashdeal
-      POSTGRES_DB: flashdeal
+      POSTGRES_USER: ${POSTGRES_USER:-flashdeal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-flashdeal}
+      POSTGRES_DB: ${POSTGRES_DB:-flashdeal}
     ports:
-      - "5433:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U flashdeal"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-flashdeal}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -20,7 +20,7 @@ services:
     image: redis:7
     restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s

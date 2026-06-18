@@ -20,24 +20,27 @@ permanently against PostgreSQL.
 
 ## How to Start the Project
 
-1. Start Postgres + Redis:
+1. Copy env vars (`docker-compose.yml` reads Postgres/Redis credentials and ports from this file):
+   ```bash
+   cp .env.example .env
+   ```
+2. Start Postgres + Redis:
    ```bash
    docker-compose up -d
    ```
-2. Copy env vars and install dependencies:
+3. Install dependencies:
    ```bash
-   cp .env.example .env
    npm install
    ```
-3. Run migrations:
+4. Run migrations:
    ```bash
    npm run migrate
    ```
-4. Start the dev server:
+5. Start the dev server:
    ```bash
    npm run dev
    ```
-5. Swagger docs: http://localhost:3000/docs
+6. Swagger docs: http://localhost:3000/docs
    Health check: http://localhost:3000/health
 
 ## API Endpoints
